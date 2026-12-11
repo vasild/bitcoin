@@ -177,11 +177,14 @@ if [[ "$RUN_MACOS_CODESIGN" == "true" ]]; then
   codesign --verify --deep --strict "${BASE_BUILD_DIR}/deploy/Bitcoin-Qt.app"
 fi
 
+test/traffic_monitor.py --self-test
+
 if [ "$RUN_UNIT_TESTS" = "true" ]; then
   DIR_UNIT_TEST_DATA="${DIR_UNIT_TEST_DATA}" \
   LD_LIBRARY_PATH="${DEPENDS_DIR}/${HOST}/lib" \
   CTEST_OUTPUT_ON_FAILURE=ON \
-  "${WITH_SANITIZER_ENV[@]}" \
+  test/traffic_monitor.py "unit" -- \
+    "${WITH_SANITIZER_ENV[@]}" \
     ctest --test-dir "${BASE_BUILD_DIR}" \
     --stop-on-failure \
     "${MAKEJOBS}" \
@@ -189,10 +192,11 @@ if [ "$RUN_UNIT_TESTS" = "true" ]; then
 fi
 
 if [ "$RUN_FUNCTIONAL_TESTS" = "true" ]; then
-  # parses TEST_RUNNER_EXTRA as an array which allows for multiple arguments such as TEST_RUNNER_EXTRA='--exclude "rpc_bind.py --ipv6"'
+  # parses TEST_RUNNER_EXTRA as an array which allows for multiple arguments such as TEST_RUNNER_EXTRA='--exclude "rpc_..."'
   eval "TEST_RUNNER_EXTRA=($TEST_RUNNER_EXTRA)"
   LD_LIBRARY_PATH="${DEPENDS_DIR}/${HOST}/lib" \
-  "${BASE_BUILD_DIR}/test/functional/test_runner.py" \
+  test/traffic_monitor.py "functional" -- \
+    "${BASE_BUILD_DIR}/test/functional/test_runner.py" \
     "${MAKEJOBS}" \
     --tmpdirprefix "${BASE_SCRATCH_DIR}/test_runner/" \
     --ansi \
@@ -280,6 +284,7 @@ fi
 if [ "$RUN_FUZZ_TESTS" = "true" ]; then
   eval "FUZZ_TESTS_ARGS=($FUZZ_TESTS_CONFIG)"
   LD_LIBRARY_PATH="${DEPENDS_DIR}/${HOST}/lib" \
+  test/traffic_monitor.py "fuzz" -- \
   "${BASE_BUILD_DIR}/test/fuzz/test_runner.py" \
     "${FUZZ_TESTS_ARGS[@]}" \
     "${MAKEJOBS}" \
